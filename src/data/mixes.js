@@ -68,24 +68,24 @@ const mixDefinitions = [
   // And a decor type (an id from decor/sceneDecor.js); the scene must offer it
   {
     id: 'starter-velaris-starlight',
-    name: 'Velaris Starlight',
+    name: 'Velaris Starlight (A Shadow Daddy Christmas)',
     scene: 'Velaris in Frost and Starlight',
     decor: 'christmasMagic2',
-    sounds: [sound(BASE_SOUND, 0.5), sound('Snow & Wind', 0.3), sound('Christmas Piano', 0.4)],
+    sounds: [sound('Snow & Wind', 0.3), sound('Narnia Winter Music', 0.9)],
   },
   {
     id: 'starter-alpine-christmas',
-    name: 'Alpine Christmas',
-    scene: 'Fireside Alpine Chalet',
-    decor: 'christmasMagic2',
-    sounds: [sound(BASE_SOUND, 0.4), sound('Fireplace', 0.6), sound('Christmas Piano', 0.35)],
+    name: 'Snowed in at the House of Mouse',
+    scene: 'Snowy Bookshop Café',
+    decor: 'disneyChristmasMagic',
+    sounds: [sound('Fireplace', 0.4), sound('Disney Piano 2', 0.95)],
   },
   {
     id: 'starter-victorian-christmas',
     name: 'Victorian Christmas Library',
     scene: 'Victorian Library in Snowy Old Town',
     decor: 'christmasMagic2',
-    sounds: [sound(BASE_SOUND, 0.4), sound('Turning Pages', 0.3), sound('Christmas Music', 0.35)],
+    sounds: [sound('Fireplace', 0.4), sound('Turning Pages', 0.3), sound('Christmas Jazz', 0.65)],
   },
 ];
 
