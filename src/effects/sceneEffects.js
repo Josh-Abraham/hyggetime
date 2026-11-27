@@ -65,7 +65,7 @@ const NO_DUST = { goldenHour: { kind: null }, winterGlow: { kind: null } };
 export const sceneEffects = {
   // Fixed shot of a stream in an open forest, fully outdoors and evenly lit by daylight: rain or
   // leaves over the whole frame
-  'Autumn Forest': {
+  'Autumn River Forest': {
     tier: 'static',
     offer: ['lightRain', 'heavyRain', 'thunderstorm', 'leaves'],
     // The far bank where the stream disappears into the trees
@@ -188,7 +188,7 @@ export const sceneEffects = {
 
   // Night storefront: two big panes, two corner panes and the door glass, each its own region so
   // the mullions stay clear; the tops sit below the string-light bulbs. Autumn trees outside, so leaves fit too.
-  'Fall Coffee Shop': {
+  'Rainy Autumn Coffee Shop': {
     tier: 'static',
     offer: ['lightRain', 'heavyRain', 'thunderstorm', 'leaves'],
     // Beads gather on the glass and run down it, over the rain falling outside
@@ -266,7 +266,7 @@ export const sceneEffects = {
   },
 
   // Arched window over the table; the video already rains outside it, so only lightning
-  "Witch's Kitchen": {
+  "Rainy Witch's Kitchen": {
     tier: 'static',
     offer: ['lightning'],
     grade: { scope: 'regions' },
@@ -279,7 +279,7 @@ export const sceneEffects = {
 
   // Open stone arch onto the balcony and the castle; the video already rains, so only lightning.
   // A storm with lightning is darker than the video's steady rain, so the whole scene dims a little
-  'Rainy Castle': {
+  'Rainy Night, Castle View': {
     tier: 'static',
     offer: ['lightning'],
     tuning: {
@@ -415,7 +415,7 @@ export const sceneEffects = {
 
   // Tall leaded window on the right, above the desk. The dense leading sits in front of anything
   // drawn over the glass, so rain reads as being in the room; only lightning, which lights the glass
-  'Hogwarts Library': {
+  'Hogwarts Library Soundscape': {
     tier: 'static',
     offer: ['lightning'],
     regions: [{
@@ -428,7 +428,7 @@ export const sceneEffects = {
   // The arched window at the far end of the aisle: two lancets with cusped heads either side of a
   // thin mullion, ending at the sill, and the tracery above them (a quatrefoil, two trefoils and
   // two small cusps). Floating books drift past in front of it now and then
-  'Hogwarts Library 2': {
+  'Hogwarts Library Study': {
     tier: 'static',
     offer: ['lightRain', 'heavyRain', 'thunderstorm'],
     // Beads gather on the glass and run down it, over the rain falling outside
@@ -449,7 +449,7 @@ export const sceneEffects = {
 
   // Sunny autumn day: rain would fight the sunlight, but falling leaves fit. Backlit by a sun
   // behind the castle, which golden hour deepens
-  'Peaceful Autumn Day At Hogwarts': {
+  'Peaceful Autumn Day at Hogwarts': {
     tier: 'static',
     offer: ['goldenHour', 'leaves'],
     sun: { at: [0.62, 0.12], radius: 0.4 },
@@ -458,14 +458,14 @@ export const sceneEffects = {
   },
 
   // Porch at night: rain in front of a covered porch looks wrong, but leaves falling in the yard work
-  'Nighttime Porch': {
+  'Autumn Porch at Night': {
     tier: 'static',
     offer: ['leaves'],
     regions: [{ id: 'full' }],
   },
 
   // Bag End's garden: a spring shower, or the evening sun from the open sky at top left
-  'The Shire (Hobbiton)': {
+  'Sunny Day in the Shire': {
     tier: 'static',
     offer: ['goldenHour', 'lightRain', 'heavyRain'],
     sun: { at: [0.04, 0.05], radius: 0.45 },
@@ -477,7 +477,7 @@ export const sceneEffects = {
   // late sun streaming in under it, with dust in the light, fits
   // Fixed shot of a midday beach under palm fronds. Golden hour only, tuned rich and moody, since
   // a light grade just looks like the midday original. No dust, which doesn't belong over open sea air
-  'Tropical Beach': {
+  'Thai Island Beach': {
     tier: 'static',
     offer: ['goldenHour'],
     // Low over the open sea on the right, clear of the palm fronds, so the glow warms the pale
@@ -496,7 +496,7 @@ export const sceneEffects = {
     regions: [{ id: 'full' }],
   },
 
-  'Spring Cafe 2': {
+  'Spring Waterfall Café': {
     tier: 'static',
     offer: ['goldenHour'],
     sun: { at: [0.18, 0.25], radius: 0.45 },
@@ -522,7 +522,7 @@ export const sceneEffects = {
   // ---- Continuous scenes: cuts between outdoor shots, or walking outdoors. Full frame only ----
 
   // Bluebell woods in low spring sun, several shots of the same wood
-  'English Forest': {
+  'English Bluebell Woods': {
     tier: 'continuous',
     offer: ['goldenHour'],
     sun: { at: [0.5, -0.05], radius: 0.6 },
@@ -538,7 +538,7 @@ export const sceneEffects = {
   },
 
   // Jungle waterfall in soft shade: late sun with dust in the light
-  Waterfall: {
+  'Zen Waterfall': {
     tier: 'continuous',
     offer: ['goldenHour'],
     sun: { at: [0.75, -0.05], radius: 0.6 },
@@ -547,7 +547,7 @@ export const sceneEffects = {
 
 
   // Mountain lake shots in soft late light
-  'Mountain View': {
+  'Mount Shuksan Lakeshore': {
     tier: 'continuous',
     offer: ['goldenHour'],
     sun: { at: [0.3, -0.05], radius: 0.6 },
@@ -571,7 +571,7 @@ export const sceneEffects = {
   },
 
   // Conifer forest and valley shots, day and night
-  'Hogwarts Forest': {
+  'Forests of Hogwarts': {
     tier: 'continuous',
     offer: ['lightRain', 'heavyRain', 'thunderstorm'],
     regions: [{ id: 'full' }],
@@ -579,7 +579,7 @@ export const sceneEffects = {
 
   // Frosty landscapes with no falling snow of their own, hazy and backlit, so the low winter sun
   // fits too
-  'Calm Winter Day at Hogwarts': {
+  'Winter Morning at Hogwarts': {
     tier: 'continuous',
     offer: ['snow', 'winterGlow'],
     sun: { at: [0.7, -0.05], radius: 0.6 },
@@ -587,21 +587,21 @@ export const sceneEffects = {
   },
 
   // Real footage walking a snowy trail, outdoors throughout, nothing falling
-  'Winter Forest Walkthrough': {
+  'Snowy Canadian Forest Hike': {
     tier: 'continuous',
     offer: ['snow'],
     regions: [{ id: 'full' }],
   },
 
   // Green spring shots around the grounds
-  'Hogwarts Spring Walkthrough': {
+  'Hogwarts in Spring Blossom': {
     tier: 'continuous',
     offer: ['lightRain', 'heavyRain'],
     regions: [{ id: 'full' }],
   },
 
   // Overcast redwood shots: Pacific Northwest rain
-  'Redwood Forest Soundscape': {
+  'Redwood Forest Walk': {
     tier: 'continuous',
     offer: ['lightRain', 'heavyRain'],
     regions: [{ id: 'full' }],
@@ -611,14 +611,14 @@ export const sceneEffects = {
   // over a landscape look wrong, so golden hour and winter glow drop their dust here ----
 
   // Soft daylight over hills, valleys and coast: golden hour
-  'Scottish Highlands': {
+  'Autumn Scottish Highlands': {
     tier: 'continuous',
     offer: ['goldenHour'],
     sun: { at: [0.5, -0.05], radius: 0.6 },
     tuning: NO_DUST,
     regions: [{ id: 'full' }],
   },
-  'Switzerland and the Alps': {
+  'Swiss Alps': {
     tier: 'continuous',
     offer: ['goldenHour'],
     sun: { at: [0.5, -0.05], radius: 0.6 },
@@ -656,7 +656,7 @@ export const sceneEffects = {
 
 
   // Snowy forest and mountains under a pale sky: alpenglow
-  'Winter Ambience Drone Flyover': {
+  'Winter Wonderland Flyover': {
     tier: 'continuous',
     offer: ['winterGlow'],
     sun: { at: [0.5, -0.05], radius: 0.6 },

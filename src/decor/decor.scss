@@ -1,0 +1,133 @@
+// Props over the video, inside .video-container. Never takes pointer events.
+$fade: 1.2s;
+
+.decor-frame {
+  position: absolute;
+  pointer-events: none;
+}
+
+.decor-image {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity $fade ease;
+  filter: var(--decor-grade, ) drop-shadow(0 0.4vw 0.6vw rgba(0, 0, 0, 0.5));
+}
+
+.decor-pixie-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  transition: opacity $fade ease;
+}
+
+.decor-glow {
+  position: absolute;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    hsl(var(--hue) 100% 62% / calc(0.95 * var(--glow, 1))) 0%,
+    hsl(var(--hue) 100% 55% / calc(0.45 * var(--glow, 1))) 28%,
+    hsl(var(--hue) 100% 50% / 0) 68%
+  );
+  transition: opacity $fade ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 36%;
+    border-radius: 50%;
+    background: #fff;
+    opacity: 0.85;
+    filter: blur(1px);
+  }
+
+  &.twinkling {
+    animation: var(--twinkle) var(--duration) ease-in-out var(--delay) infinite;
+  }
+}
+
+// Plume box is 2 mug widths wide and 3 tall, bottom centre on the mug mouth. Wisp offsets are
+// percentages of the wisp itself, so everything scales with the mug.
+.decor-steam {
+  position: absolute;
+  aspect-ratio: 2 / 3;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  transition: opacity $fade ease;
+}
+
+.decor-steam-wisp {
+  position: absolute;
+  bottom: 0;
+  left: 35%;
+  width: 30%;
+  aspect-ratio: 1 / 2;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    rgba(255, 248, 236, 0.5) 0%,
+    rgba(255, 248, 236, 0.22) 40%,
+    rgba(255, 248, 236, 0) 70%
+  );
+  // Resting pose, also what shows under reduced motion
+  opacity: 0.35;
+  transform: translateY(-60%);
+
+  &:nth-child(1) { --drift: -22%; --delay: 0s; }
+  &:nth-child(2) { --drift: 26%; --delay: -2.4s; }
+  &:nth-child(3) { --drift: -8%; --delay: -4.8s; }
+}
+
+.decor-steam:not(.rising) .decor-steam-wisp:not(:first-child) {
+  display: none;
+}
+
+.decor-steam.rising .decor-steam-wisp {
+  opacity: 0;
+  animation: decor-steam-rise 7.2s ease-out var(--delay) infinite;
+}
+
+.decor-frame.paused .decor-glow,
+.decor-frame.paused .decor-steam-wisp {
+  animation-play-state: paused;
+}
+
+@keyframes decor-steam-rise {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  20% { opacity: 0.7; }
+  50% { transform: translate(var(--drift), -80%) scale(1.1); }
+  100% { opacity: 0; transform: translate(calc(var(--drift) * -0.6), -170%) scale(1.8); }
+}
+
+// Uneven dips so no two bulbs share a rhythm; each bulb picks one via --twinkle
+@keyframes decor-twinkle-a {
+  0%, 100% { filter: brightness(1.25); }
+  18% { filter: brightness(0.7); }
+  31% { filter: brightness(1.15); }
+  58% { filter: brightness(0.4); }
+  74% { filter: brightness(1.05); }
+}
+
+@keyframes decor-twinkle-b {
+  0%, 100% { filter: brightness(1.1); }
+  12% { filter: brightness(0.5); }
+  27% { filter: brightness(1.25); }
+  49% { filter: brightness(0.85); }
+  83% { filter: brightness(0.45); }
+}
+
+@keyframes decor-twinkle-c {
+  0%, 100% { filter: brightness(0.9); }
+  22% { filter: brightness(1.25); }
+  40% { filter: brightness(0.55); }
+  47% { filter: brightness(1); }
+  69% { filter: brightness(0.4); }
+}

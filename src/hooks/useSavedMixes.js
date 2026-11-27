@@ -1,10 +1,12 @@
 import { useCallback, useState } from 'react';
+import { resolveSceneName } from '../data/scenes';
 
 const STORAGE_KEY = 'hyggetime.mixes';
 
 const load = () => {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    return saved.map((mix) => ({ ...mix, scene: resolveSceneName(mix.scene) }));
   } catch {
     return [];
   }

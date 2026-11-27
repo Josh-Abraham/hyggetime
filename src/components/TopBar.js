@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import CastButton from './CastButton';
 import IconButton from './IconButton';
-import { FullscreenIcon, SearchIcon, ShareIcon } from './icons';
+import { FullscreenIcon, PictureInPictureIcon, SearchIcon, ShareIcon } from './icons';
 import { isValidYouTubeUrl } from '../utils/youtube';
 import './TopBar.scss';
 
-const TopBar = ({ visible, onSubmitUrl, onOpenGallery, onShare, onToggleFullscreen }) => {
+const TopBar = ({
+  visible, pictureInPictureAvailable, pictureInPictureOpen, onSubmitUrl, onOpenGallery, onShare, onToggleFullscreen, onTogglePictureInPicture,
+}) => {
   const [query, setQuery] = useState('');
 
   const submit = () => {
@@ -39,7 +41,12 @@ const TopBar = ({ visible, onSubmitUrl, onOpenGallery, onShare, onToggleFullscre
       <div className="top-bar-actions">
         <IconButton title="Copy a link to this mix" onClick={onShare}><ShareIcon /></IconButton>
         <CastButton />
-        <IconButton title="Fullscreen" onClick={onToggleFullscreen}><FullscreenIcon /></IconButton>
+        {pictureInPictureAvailable && (
+          <IconButton title="Picture-in-picture" onClick={onTogglePictureInPicture}><PictureInPictureIcon /></IconButton>
+        )}
+        {!pictureInPictureOpen && (
+          <IconButton title="Fullscreen" onClick={onToggleFullscreen}><FullscreenIcon /></IconButton>
+        )}
       </div>
     </div>
   );
@@ -47,10 +54,13 @@ const TopBar = ({ visible, onSubmitUrl, onOpenGallery, onShare, onToggleFullscre
 
 TopBar.propTypes = {
   visible: PropTypes.bool.isRequired,
+  pictureInPictureAvailable: PropTypes.bool.isRequired,
+  pictureInPictureOpen: PropTypes.bool.isRequired,
   onSubmitUrl: PropTypes.func.isRequired,
   onOpenGallery: PropTypes.func.isRequired,
   onShare: PropTypes.func.isRequired,
   onToggleFullscreen: PropTypes.func.isRequired,
+  onTogglePictureInPicture: PropTypes.func.isRequired,
 };
 
 export default TopBar;

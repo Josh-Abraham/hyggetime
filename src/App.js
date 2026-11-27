@@ -1,37 +1,32 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import ReactPlayer from 'react-player';
+import { createPortal } from 'react-dom';
 import BottomControls from './components/BottomControls';
-import SceneGallery from './components/SceneGallery';
+import SceneGallery, { MIXES_TAB } from './components/SceneGallery';
+import SceneStage from './components/SceneStage';
 import SoundPlayer from './components/SoundPlayer';
 import TopBar from './components/TopBar';
 import Notice from './components/Notice';
 import PlaybackFlash from './components/PlaybackFlash';
 import SoundMixer from './components/SoundMixer';
 import EffectPicker from './components/EffectPicker';
-import EffectLayer from './effects/EffectLayer';
-import GradeLayer from './effects/GradeLayer';
-import LightningLayer from './effects/LightningLayer';
 import AuthorView from './effects/AuthorView';
+import { decorLabel, resolveDecor, validateSceneDecor } from './decor/resolveDecor';
+import { getSceneDecor, sceneDecor } from './decor/sceneDecor';
 import { effectLabel } from './effects/presets';
-import { gradeFilter, resolveEffect, validateSceneEffects } from './effects/resolveEffect';
+import { resolveEffect, validateSceneEffects } from './effects/resolveEffect';
 import { getSceneEffects, sceneEffects } from './effects/sceneEffects';
 import useFadedEffect from './effects/useFadedEffect';
-import useVideoRect from './effects/useVideoRect';
 import { starterMixes } from './data/mixes';
 import { sceneGroups, sceneUrls } from './data/scenes';
 import { BASE_SOUND } from './data/sounds';
 import useAutoHideControls from './hooks/useAutoHideControls';
 import useFadedVolume from './hooks/useFadedVolume';
+import usePictureInPicture from './hooks/usePictureInPicture';
 import useSavedMixes from './hooks/useSavedMixes';
 import useUnavailable from './hooks/useUnavailable';
 import { decodeSharedMix, encodeSharedMix } from './utils/share';
 import { fetchVideoTitle, restartPlayer } from './utils/youtube';
 import './App.scss';
-
-// Our own controls drive playback, so keep YouTube's keyboard shortcuts and suggestions out of the way
-const PLAYER_CONFIG = {
-  youtube: { playerVars: { disablekb: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1 } },
-};
 
 // YouTube error codes for a video that was removed, is private, or can't be embedded
 const UNAVAILABLE_CODES = [100, 101, 150];
@@ -45,10 +40,17 @@ const sharedMix = decodeSharedMix(window.location.hash);
 const authorParams = new URLSearchParams(window.location.search);
 const AUTHOR = import.meta.env.DEV && authorParams.has('author');
 const AUTHOR_START = Number(authorParams.get('t')) || 0;
-if (import.meta.env.DEV) validateSceneEffects(sceneEffects, sceneUrls);
+if (import.meta.env.DEV) {
+  validateSceneEffects(sceneEffects, sceneUrls);
+  validateSceneDecor(sceneDecor, sceneUrls);
+}
 
 // How long to wait for a scene to begin playing before assuming the browser blocked autoplay
 const AUTOPLAY_TIMEOUT_MS = 10000;
+
+// How often the picture-in-picture copy is checked against the main player, and how far apart they may drift
+const PIP_SYNC_INTERVAL_MS = 5000;
+const PIP_MAX_DRIFT_SECONDS = 1;
 
 const App = () => {
   const [scene, setScene] = useState(sharedMix ? { name: sharedMix.name, url: sharedMix.url } : { name: '', url: '' });
@@ -56,30 +58,50 @@ const App = () => {
   const [readyUrl, setReadyUrl] = useState('');
   // URL of the scene that has actually begun playing
   const [startedUrl, setStartedUrl] = useState('');
+  // URL of the scene whose picture-in-picture copy has begun playing
+  const [pipStartedUrl, setPipStartedUrl] = useState('');
   // Authoring plays straight away: it is muted, so the browser allows it
   const [playing, setPlaying] = useState(!sharedMix || AUTHOR);
   // The base sound is the scene video's own audio; every other entry is an ambient sound
   const [sounds, setSounds] = useState(sharedMix ? sharedMix.sounds : [{ sound: BASE_SOUND, volume: 1 }]);
   const [showGallery, setShowGallery] = useState(!sharedMix && !AUTHOR);
+  // Kept here because the gallery unmounts when closed, and reopening should return to the same tab
+  const [galleryTab, setGalleryTab] = useState(MIXES_TAB);
   const [showSounds, setShowSounds] = useState(false);
   const [showEffects, setShowEffects] = useState(false);
+  const [showDecor, setShowDecor] = useState(false);
   // Weather preset id (see effects/presets.js), or '' for none
   const [effect, setEffect] = useState(sharedMix ? sharedMix.effect : '');
+  // Decor id (see decor/sceneDecor.js), or '' for none; layers over any weather
+  const [decor, setDecor] = useState(sharedMix ? sharedMix.decor : '');
   const [showGuides, setShowGuides] = useState(authorParams.get('guides') !== '0');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [flashKey, setFlashKey] = useState(0);
   const [notice, setNotice] = useState(sharedMix ? 'Shared mix loaded. Press play to start.' : '');
   const player = useRef(null);
-  // Where to seek once the player is ready (authoring only)
+  const pipPlayer = useRef(null);
+  // Where to seek once the player is ready (authoring)
   const pendingSeek = useRef(AUTHOR ? AUTHOR_START : 0);
-  const videoContainer = useRef(null);
+  const [videoRect, setVideoRect] = useState(null);
   const { mixes: savedMixes, saveMix, deleteMix } = useSavedMixes();
   const controlsVisible = useAutoHideControls(isFullscreen);
   const { isAvailable, markUnavailable } = useUnavailable();
 
+  const showPictureInPictureError = useCallback(() => setNotice("Couldn't open the picture-in-picture window."), []);
+  const pip = usePictureInPicture({ onError: showPictureInPictureError });
+  const pictureInPictureAvailable = pip.supported && !AUTHOR;
+
   // Hide anything whose video failed to load
   const visibleGroups = useMemo(() => sceneGroups
-    .map((group) => ({ ...group, children: group.children.filter((name) => isAvailable(`scene:${name}`)) }))
+    .map((group) => ({
+      ...group,
+      children: group.children.filter((name) => isAvailable(`scene:${name}`)),
+      ...(group.sections && {
+        sections: group.sections
+          .map((section) => ({ ...section, children: section.children.filter((name) => isAvailable(`scene:${name}`)) }))
+          .filter((section) => section.children.length),
+      }),
+    }))
     .filter((group) => group.children.length), [isAvailable]);
   const visibleMixes = useMemo(
     () => [...savedMixes, ...starterMixes].filter((mix) => isAvailable(`scene:${mix.scene}`)),
@@ -109,6 +131,30 @@ const App = () => {
     return () => clearTimeout(timer);
   }, [scene.url, playing, startedUrl]);
 
+  // A fresh window or scene has to start playing in picture-in-picture before it hides the main stage
+  useEffect(() => {
+    setPipStartedUrl('');
+  }, [pip.stageDocument, scene.url]);
+
+  const syncPictureInPicture = useCallback(() => {
+    if (readyUrl !== scene.url) return;
+    // Either player can be mid-load, and then has no time to read or seek
+    try {
+      const time = player.current.getCurrentTime();
+      if (Math.abs(pipPlayer.current.getCurrentTime() - time) > PIP_MAX_DRIFT_SECONDS) {
+        pipPlayer.current.seekTo(time, 'seconds');
+      }
+    } catch {
+      // Try again at the next sync
+    }
+  }, [readyUrl, scene.url]);
+
+  useEffect(() => {
+    if (!pip.stageDocument) return undefined;
+    const timer = setInterval(syncPictureInPicture, PIP_SYNC_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [pip.stageDocument, syncPictureInPicture]);
+
   const base = sounds.find((s) => s.sound === BASE_SOUND);
   const sceneAudio = useFadedVolume(base ? base.volume : 1, playing);
   const ambientSounds = sounds.filter((s) => s.sound !== BASE_SOUND);
@@ -121,13 +167,35 @@ const App = () => {
   // Hold the weather back until the video is showing, so it doesn't fall over a black screen
   const liveEffect = resolvedEffect && readyUrl === scene.url ? resolvedEffect : null;
   const { current: shownEffect, visible: effectVisible } = useFadedEffect(liveEffect);
-  const videoRect = useVideoRect(videoContainer, shownEffect?.aspect);
-  const wholeFrameGrade = shownEffect?.grade && shownEffect.gradeScope !== 'regions' && effectVisible;
+  const decorConfig = catalogScene ? getSceneDecor(scene.name) : null;
+  const resolvedDecor = useMemo(() => resolveDecor(decorConfig, decor), [decorConfig, decor]);  // Tagged with its scene because the fade hook holds the last decor for a moment after a scene
+  // change, and that must not be drawn over the new video
+  const liveDecor = useMemo(
+    () => (resolvedDecor && readyUrl === scene.url ? { ...resolvedDecor, sceneUrl: scene.url } : null),
+    [resolvedDecor, readyUrl, scene.url],
+  );
+  const { current: heldDecor, visible: decorVisible } = useFadedEffect(liveDecor);
+  const shownDecor = heldDecor?.sceneUrl === scene.url ? heldDecor : null;
+  const stageAspect = shownEffect?.aspect ?? shownDecor?.aspect;
 
   const chooseScene = useCallback((name) => {
     setScene({ name, url: sceneUrls[name] });
     setEffect('');
+    setDecor('');
     setShowGallery(false);
+    setPlaying(true);
+  }, []);
+
+  // Browsing pauses the scene; closing without picking anything resumes it only if it was playing
+  const resumeAfterGallery = useRef(false);
+  const openGallery = useCallback(() => {
+    resumeAfterGallery.current = playing;
+    setPlaying(false);
+    setShowGallery(true);
+  }, [playing]);
+  const closeGallery = useCallback(() => {
+    setShowGallery(false);
+    if (resumeAfterGallery.current) setPlaying(true);
   }, []);
 
   useEffect(() => {
@@ -136,7 +204,7 @@ const App = () => {
       seek: (seconds) => player.current?.seekTo(seconds, 'seconds'),
       time: () => player.current?.getCurrentTime(),
       duration: () => player.current?.getDuration(),
-      show: (name, effectId = '', seconds = 0) => {
+      show: (name, effectId = '', seconds = 0, decorId = '') => {
         if (!sceneUrls[name]) return `Unknown scene "${name}"`;
         if (name === scene.name) {
           player.current?.seekTo(seconds, 'seconds');
@@ -145,6 +213,7 @@ const App = () => {
           chooseScene(name);
         }
         setEffect(effectId);
+        setDecor(decorId);
         return 'ok';
       },
       guides: (on = true) => setShowGuides(on),
@@ -157,14 +226,18 @@ const App = () => {
     const title = await fetchVideoTitle(url);
     setScene({ name: title || 'Custom video', url });
     setEffect('');
+    setDecor('');
     setShowGallery(false);
+    setPlaying(true);
   }, []);
 
   const applyMix = useCallback((mix) => {
     setScene({ name: mix.scene, url: mix.url });
     setEffect(mix.effect || '');
+    setDecor(mix.decor || '');
     setSounds(mix.sounds.filter((s) => s.sound === BASE_SOUND || isAvailable(`sound:${s.sound}`)));
     setShowGallery(false);
+    setPlaying(true);
   }, [isAvailable]);
 
   const saveCurrentMix = () => {
@@ -175,7 +248,7 @@ const App = () => {
     const name = window.prompt('Name this mix', scene.name);
     if (name && name.trim()) {
       saveMix({
-        name: name.trim(), scene: scene.name, url: scene.url, sounds, effect: resolvedEffect ? effect : '',
+        name: name.trim(), scene: scene.name, url: scene.url, sounds, effect: resolvedEffect ? effect : '', decor: resolvedDecor ? decor : '',
       });
     }
   };
@@ -201,7 +274,7 @@ const App = () => {
       setNotice('Choose a scene first, then share it.');
       return;
     }
-    const link = encodeSharedMix(scene, sounds, resolvedEffect ? effect : '');
+    const link = encodeSharedMix(scene, sounds, resolvedEffect ? effect : '', resolvedDecor ? decor : '');
     try {
       await navigator.clipboard.writeText(link);
       setNotice('Link copied. Anyone who opens it gets this scene and these sounds.');
@@ -218,6 +291,7 @@ const App = () => {
       ? `“${scene.name}” isn't available anymore, so it was removed. Pick another scene.`
       : "That video can't be played here. Try another link.");
     setScene({ name: '', url: '' });
+    setDecor('');
     setShowGallery(true);
   }, [scene, markUnavailable]);
 
@@ -236,78 +310,100 @@ const App = () => {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.code !== 'Space' || e.repeat || showGallery || showSounds || showEffects) return;
+      if (e.code !== 'Space' || e.repeat || showGallery || showSounds || showEffects || showDecor) return;
       // Let buttons, inputs and sliders keep their own space-bar behavior
-      const target = e.target instanceof Element ? e.target : null;
-      if (target?.closest('input, textarea, select, button, [role="slider"], [contenteditable="true"]')) return;
+      if (e.target?.closest?.('input, textarea, select, button, [role="slider"], [contenteditable="true"]')) return;
       e.preventDefault();
       togglePlay();
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [togglePlay, showGallery, showSounds, showEffects]);
+    const documents = [document, pip.stageDocument].filter(Boolean);
+    documents.forEach((target) => target.addEventListener('keydown', onKey));
+    return () => documents.forEach((target) => target.removeEventListener('keydown', onKey));
+  }, [togglePlay, showGallery, showSounds, showEffects, showDecor, pip.stageDocument]);
 
   const toggleFullscreen = () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen();
   };
 
+  const togglePictureInPicture = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    pip.toggle();
+  };
+
+  const closePictureInPictureOnError = () => {
+    pip.close();
+    setNotice("Couldn't play in picture-in-picture.");
+  };
+
   return (
     <div className={AUTHOR ? 'app authoring' : 'app'}>
-      <div className="video-container" ref={videoContainer}>
-        <div
-          className={`scene-player ${scene.url && readyUrl === scene.url ? 'ready' : ''}`}
-          style={wholeFrameGrade ? { filter: gradeFilter(shownEffect.grade) } : undefined}
-        >
-          <ReactPlayer
-            ref={player}
+      <SceneStage
+        playerRef={player}
+        url={scene.url}
+        muted={!base || AUTHOR}
+        volume={sceneAudio.volume}
+        playing={sceneAudio.playing}
+        ready={!!scene.url && readyUrl === scene.url}
+        effect={shownEffect}
+        effectVisible={effectVisible}
+        decor={shownDecor}
+        decorVisible={decorVisible}
+        aspect={stageAspect}
+        onReady={() => {
+          setReadyUrl(scene.url);
+          if (pendingSeek.current) {
+            player.current?.seekTo(pendingSeek.current, 'seconds');
+            pendingSeek.current = 0;
+          }
+        }}
+        onStart={() => setStartedUrl(scene.url)}
+        onEnded={() => restartPlayer(player.current, scene.url)}
+        onError={handleSceneError}
+        onRect={setVideoRect}
+      />
+      <div className="video-click-layer" onClick={togglePlay} />
+      {pip.stageDocument && pipStartedUrl === scene.url && (
+        <div className="pip-placeholder">
+          <p>Playing in picture-in-picture</p>
+          <button onClick={pip.toggle}>Bring it back</button>
+        </div>
+      )}
+      {pip.stageDocument && createPortal(
+        <div className="pip-stage">
+          <SceneStage
+            playerRef={pipPlayer}
             url={scene.url}
-            width="100%"
-            height="100%"
-            loop
-            controls={false}
-            muted={!base || AUTHOR}
+            muted
             volume={sceneAudio.volume}
             playing={sceneAudio.playing}
-            config={PLAYER_CONFIG}
-            onEnded={() => restartPlayer(player.current, scene.url)}
-            onReady={() => {
-              setReadyUrl(scene.url);
-              if (pendingSeek.current) {
-                player.current?.seekTo(pendingSeek.current, 'seconds');
-                pendingSeek.current = 0;
-              }
-            }}
-            onStart={() => setStartedUrl(scene.url)}
-            onError={handleSceneError}
+            ready={pipStartedUrl === scene.url}
+            effect={shownEffect}
+            effectVisible={effectVisible}
+            decor={shownDecor}
+            decorVisible={decorVisible}
+            aspect={stageAspect}
+            onReady={syncPictureInPicture}
+            onStart={() => setPipStartedUrl(scene.url)}
+            onEnded={() => restartPlayer(pipPlayer.current, scene.url)}
+            onError={closePictureInPictureOnError}
           />
-        </div>
-        <GradeLayer effect={shownEffect} rect={videoRect} visible={effectVisible} />
-        <EffectLayer
-          effect={shownEffect}
-          rect={videoRect}
-          visible={effectVisible}
-          playing={sceneAudio.playing}
+          <div className="video-click-layer" onClick={togglePlay} />
+        </div>,
+        pip.stageDocument.body,
+      )}
+      {ambientSounds.map(({ sound, volume }) => (
+        <SoundPlayer
+          key={sound}
+          sound={sound}
+          volume={volume}
+          playing={playing}
+          onError={handleSoundError}
         />
-        <LightningLayer
-          effect={shownEffect}
-          rect={videoRect}
-          playing={sceneAudio.playing}
-          visible={effectVisible}
-        />
-        {ambientSounds.map(({ sound, volume }) => (
-          <SoundPlayer
-            key={sound}
-            sound={sound}
-            volume={volume}
-            playing={playing}
-            onError={handleSoundError}
-          />
-        ))}
-      </div>
-
-      <div className="video-click-layer" onClick={togglePlay} />
-      {AUTHOR && scene.url && <AuthorView rect={videoRect} config={sceneConfig} showGuides={showGuides} />}
+      ))}
+      {AUTHOR && scene.url && (
+        <AuthorView rect={videoRect} config={sceneConfig} decorItems={resolvedDecor?.items} showGuides={showGuides} />
+      )}
       <PlaybackFlash trigger={flashKey} playing={playing} />
 
       {showGallery && (
@@ -316,19 +412,24 @@ const App = () => {
           urls={sceneUrls}
           mixes={visibleMixes}
           current={scene.name}
+          tab={galleryTab}
+          onTabChange={setGalleryTab}
           onSelect={chooseScene}
           onSelectMix={applyMix}
           onDeleteMix={deleteMix}
-          onClose={() => setShowGallery(false)}
+          onClose={closeGallery}
         />
       )}
 
       <TopBar
         visible={controlsVisible}
+        pictureInPictureAvailable={pictureInPictureAvailable}
+        pictureInPictureOpen={!!pip.stageDocument}
         onSubmitUrl={playCustomUrl}
-        onOpenGallery={() => setShowGallery(true)}
+        onOpenGallery={openGallery}
         onShare={shareMix}
         onToggleFullscreen={toggleFullscreen}
+        onTogglePictureInPicture={togglePictureInPicture}
       />
       <BottomControls
         visible={controlsVisible}
@@ -337,11 +438,14 @@ const App = () => {
         sceneUrl={scene.url}
         ambientSounds={ambientSounds.map((s) => s.sound)}
         playing={playing}
-        effectsAvailable={!!sceneConfig}
+        weatherAvailable={!!sceneConfig}
+        decorAvailable={!!decorConfig}
         effectLabel={resolvedEffect ? effectLabel(effect) : ''}
-        onOpenGallery={() => setShowGallery(true)}
+        decorLabel={resolvedDecor?.label}
+        onOpenGallery={openGallery}
         onOpenSounds={() => setShowSounds(true)}
         onOpenEffects={() => setShowEffects(true)}
+        onOpenDecor={() => setShowDecor(true)}
         onSaveMix={saveCurrentMix}
         onTogglePlay={togglePlay}
       />
@@ -362,6 +466,16 @@ const App = () => {
           current={resolvedEffect ? effect : ''}
           onSelect={setEffect}
           onClose={() => setShowEffects(false)}
+        />
+      )}
+
+      {showDecor && decorConfig && (
+        <EffectPicker
+          decorOffer={decorConfig.offer}
+          decorLabelOf={(id) => decorLabel(decorConfig, id)}
+          decor={resolvedDecor ? decor : ''}
+          onSelectDecor={setDecor}
+          onClose={() => setShowDecor(false)}
         />
       )}
 

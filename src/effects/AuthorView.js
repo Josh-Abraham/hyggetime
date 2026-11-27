@@ -6,8 +6,8 @@ import './AuthorView.scss';
 //   /hyggetime/?author&t=<seconds>#scene=<Scene+Name>&effect=<presetId>
 // The UI is hidden so screenshots show only the video, and a 0-1 grid is drawn over the video
 // frame so positions for sceneEffects.js can be read straight off a screenshot at any window size.
-// The scene's current config is outlined on top: region masks (cyan), lights (yellow) and ground
-// lines (orange = far, dim = near). `&guides=0` starts with the guides off.
+// The scene's current config is outlined on top: region masks (cyan), lights (yellow), ground
+// lines (orange = far, dim = near) and decor items (pink, labelled with their placement). `&guides=0` starts with the guides off.
 //
 // From the browser console (or an automation script):
 //   __author.seek(seconds)                jump within the video, e.g. to check the framing holds
@@ -20,7 +20,7 @@ import './AuthorView.scss';
 const TICKS = Array.from({ length: 21 }, (_, i) => i / 20);
 const pct = (n) => `${(n * 100).toFixed(2)}%`;
 
-const AuthorView = ({ rect, config, showGuides }) => {
+const AuthorView = ({ rect, config, decorItems, showGuides }) => {
   if (!rect || !showGuides) return null;
   const { frame, visible } = rect;
   const aspect = frame.w / frame.h;
@@ -61,7 +61,30 @@ const AuthorView = ({ rect, config, showGuides }) => {
             </g>
           );
         })}
+        {(decorItems || []).filter((item) => item.clip).map((item) => (
+          <polygon
+            key={item.id}
+            className="decor-clip"
+            points={item.clip.map(([x, y]) => `${x},${y}`).join(' ')}
+          />
+        ))}
       </svg>
+
+      {(decorItems || []).map((item) => (
+        <div
+          key={item.id}
+          className="decor-outline"
+          style={{
+            left: pct(item.at[0]),
+            top: pct(item.at[1]),
+            width: pct(item.width),
+            aspectRatio: item.asset.aspect,
+            transform: `translate(-50%, -50%) rotate(${item.rotate}deg) skewY(${item.skew}deg)`,
+          }}
+        >
+          <span>{`${item.id} at [${item.at.join(', ')}] w ${item.width}${item.rotate ? ` r ${item.rotate}` : ''}${item.skew ? ` s ${item.skew}` : ''}`}</span>
+        </div>
+      ))}
 
       {/* Labels sit on the visible part of the frame, which can be cropped at the top and bottom */}
       {TICKS.filter((_, i) => i % 2 === 0).map((t) => (
@@ -86,6 +109,7 @@ const AuthorView = ({ rect, config, showGuides }) => {
 AuthorView.propTypes = {
   rect: PropTypes.object,
   config: PropTypes.object,
+  decorItems: PropTypes.arrayOf(PropTypes.object),
   showGuides: PropTypes.bool.isRequired,
 };
 

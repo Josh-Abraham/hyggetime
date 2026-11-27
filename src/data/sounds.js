@@ -7,6 +7,8 @@ export const soundUrls = {
   "Cafe Jazz & Rain": "https://www.youtube.com/watch?v=c0_ejQQcrwI",
   "Campfire & River": "https://www.youtube.com/watch?v=Ftm2uv7-Ybw",
   "Christmas Music": "https://www.youtube.com/watch?v=hPz7h_XK9EQ",
+  "Christmas Piano": "https://www.youtube.com/watch?v=BX0XrmQzvgE",
+  "Christmas Jazz": "https://www.youtube.com/watch?v=HhPl1D5daUs",
   "Disney Piano": "https://www.youtube.com/watch?v=g8NVwN0_mks",
   "Disney Piano 2": "https://www.youtube.com/watch?v=2Mu7LAhxyp8",
   "Disney Springs": "https://www.youtube.com/watch?v=klOe-e9y0_4",
@@ -53,7 +55,7 @@ const SOUND_GROUPS = {
   'Water & Fire': ['Waves', 'Soft Waves', 'Stream', 'Small Waterfall', 'Large Waterfall', 'Campfire & River', 'Fireplace'],
   'Forest & Night': ['Forest Sounds', 'Nighttime Forest', 'Summer Night', 'Bamboo Forest', 'Jungle Sounds', 'Morning Birdsong', 'Wind Chimes'],
   'Cozy Indoors': ['Cafe Chatter', 'Turning Pages'],
-  Music: ['Seaside Piano', 'Disney Piano', 'Disney Piano 2', 'Christmas Music', 'Tropical House', 'Narnia Winter Music', 'Winter at Hogwarts', 'Soft Jazz'],
+  Music: ['Seaside Piano', 'Disney Piano', 'Disney Piano 2', 'Christmas Music', 'Christmas Piano', 'Christmas Jazz', 'Tropical House', 'Narnia Winter Music', 'Winter at Hogwarts', 'Soft Jazz'],
   'Parks & Worlds': [
     'Disney Springs', 'EPCOT Area Music', 'Hollywood Studios Area Music', 'Magic Kingdom Area Music',
     'Wizarding World Area Music', 'Lilo & Stitch Soundscape', 'Little Mermaid Soundscape',

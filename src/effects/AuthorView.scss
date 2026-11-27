@@ -22,9 +22,27 @@
   .major line { stroke: rgba(255, 255, 255, 0.45); stroke-width: 1; }
   .mask { stroke: #3ee0ff; stroke-width: 2; fill: rgba(62, 224, 255, 0.08); }
   .light { stroke: #ffd23e; stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .decor-clip { stroke: #ff5ad1; stroke-width: 1; stroke-dasharray: 3 3; }
   .ground { stroke-width: 2; stroke-dasharray: 8 5; }
   .ground.far { stroke: #ff8a3e; }
   .ground.near { stroke: rgba(255, 138, 62, 0.45); }
+}
+
+.author-frame .decor-outline {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px dashed #ff5ad1;
+
+  span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 1px 3px;
+    background: rgba(0, 0, 0, 0.65);
+    color: #ff5ad1;
+    font: 600 11px/1.2 ui-monospace, Menlo, monospace;
+    white-space: nowrap;
+  }
 }
 
 .author-frame .tick,

@@ -7,23 +7,27 @@ import { CloseIcon } from './icons';
 import './SoundMixer.scss';
 import './EffectPicker.scss';
 
-// Choose the weather and light for the current scene. Which options appear (and where they render)
-// is decided per scene in effects/sceneEffects.js; the numbers behind each option live in presets.js.
-// Reuses the sound mixer's panel styling so the two feel like siblings.
+// Choose the weather, light and decor for the current scene. Which options appear (and where they
+// render) is decided per scene: weather and light in effects/sceneEffects.js (the numbers behind each
+// option live in presets.js), decor in decor/sceneDecor.js. Reuses the sound mixer's panel styling
+// so the two feel like siblings.
 //
-// Scenes that offer both weather and light options show them as two rows, one pick per row, so
-// golden hour can sit under falling leaves. A pick that can't layer with the other row's (golden
-// hour with rain) replaces it instead.
-const EffectPicker = ({ offer, current, onSelect, onClose }) => {
+// Each kind of option is a row with one pick. Weather and light layer, so golden hour can sit under
+// falling leaves; a light that can't layer with the chosen weather (golden hour with rain) replaces
+// it instead. Decor layers freely with both. A lone row closes the panel on pick.
+const joinNames = (names, conjunction) => (names.length > 1
+  ? `${names.slice(0, -1).join(', ')} ${conjunction} ${names.at(-1)}`
+  : names[0]);
+const sentenceCase = (text) => text[0].toUpperCase() + text.slice(1);
+
+const EffectPicker = ({
+  offer = [], decorOffer = [], decorLabelOf, current, decor = '', onSelect, onSelectDecor, onClose,
+}) => {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
-
-  const weatherOffer = offer.filter((id) => !isLightPreset(id));
-  const lightOffer = offer.filter(isLightPreset);
-  const twoRows = weatherOffer.length > 0 && lightOffer.length > 0;
 
   const parts = splitEffect(current);
   const weather = parts.find((id) => !isLightPreset(id)) || '';
@@ -36,52 +40,59 @@ const EffectPicker = ({ offer, current, onSelect, onClose }) => {
     onSelect(weather && (!id || canCombine(id, weather)) ? joinEffect(weather, id) : id);
   };
 
-  // With a single row, picking is the whole job, so the panel closes
-  const chooseOnly = (id) => {
-    onSelect(id);
-    onClose();
-  };
+  const presetLabel = (id) => effectPresets[id].label;
+  const rows = [
+    { title: 'Weather', ids: offer.filter((id) => !isLightPreset(id)), selected: weather, choose: chooseWeather, labelOf: presetLabel },
+    { title: 'Light', ids: offer.filter(isLightPreset), selected: light, choose: chooseLight, labelOf: presetLabel },
+    { title: 'Decor', ids: decorOffer, selected: decor, choose: onSelectDecor, labelOf: decorLabelOf },
+  ].filter((row) => row.ids.length);
+  const lone = rows.length === 1;
 
-  const tiles = (ids, selected, choose) => (
-    <div className="sound-grid">
-      <div className={`sound-tile ${selected ? '' : 'active'}`}>
-        <button className="sound-toggle" onClick={() => choose('')} aria-pressed={!selected}>
-          <span className="sound-name">None</span>
-        </button>
-      </div>
-      {ids.map((id) => (
-        <div key={id} className={`sound-tile ${selected === id ? 'active' : ''}`}>
-          <button className="sound-toggle" onClick={() => choose(id)} aria-pressed={selected === id}>
-            <span className="sound-name">{effectPresets[id].label}</span>
+  const tiles = ({ ids, selected, choose, labelOf }) => {
+    const pick = (id) => {
+      choose(id);
+      if (lone) onClose();
+    };
+    return (
+      <div className="sound-grid">
+        <div className={`sound-tile ${selected ? '' : 'active'}`}>
+          <button className="sound-toggle" onClick={() => pick('')} aria-pressed={!selected}>
+            <span className="sound-name">None</span>
           </button>
         </div>
-      ))}
-    </div>
-  );
+        {ids.map((id) => (
+          <div key={id} className={`sound-tile ${selected === id ? 'active' : ''}`}>
+            <button className="sound-toggle" onClick={() => pick(id)} aria-pressed={selected === id}>
+              <span className="sound-name">{labelOf(id)}</span>
+            </button>
+          </div>
+        ))}
+      </div>
+    );
+  };
 
-  const title = lightOffer.length && !weatherOffer.length ? 'Light' : 'Weather';
-  const subtitle = twoRows ? 'Add weather and light to this scene' : `Add ${title.toLowerCase()} to this scene`;
+  const names = rows.map((row) => row.title.toLowerCase());
+  const title = sentenceCase(joinNames(names, '&'));
+  const subtitle = `Add ${joinNames(names, 'and')} to this scene`;
 
   return (
     <>
       <div className="sound-mixer-backdrop" onClick={onClose} />
-      <div className="sound-mixer effect-picker" role="dialog" aria-label={twoRows ? 'Weather and light' : title}>
+      <div className="sound-mixer effect-picker" role="dialog" aria-label={sentenceCase(joinNames(names, 'and'))}>
         <div className="sound-mixer-header">
           <div>
-            <h3>{twoRows ? 'Weather & light' : title}</h3>
+            <h3>{title}</h3>
             <p>{subtitle}</p>
           </div>
           <button className="sound-mixer-close" onClick={onClose} aria-label="Close"><CloseIcon /></button>
         </div>
         <div className="sound-mixer-body">
-          {twoRows ? (
-            <>
-              <h4 className="effect-group-title">Weather</h4>
-              {tiles(weatherOffer, weather, chooseWeather)}
-              <h4 className="effect-group-title">Light</h4>
-              {tiles(lightOffer, light, chooseLight)}
-            </>
-          ) : tiles(offer, current, chooseOnly)}
+          {rows.map((row) => (
+            <React.Fragment key={row.title}>
+              {!lone && <h4 className="effect-group-title">{row.title}</h4>}
+              {tiles(row)}
+            </React.Fragment>
+          ))}
         </div>
       </div>
     </>
@@ -89,9 +100,13 @@ const EffectPicker = ({ offer, current, onSelect, onClose }) => {
 };
 
 EffectPicker.propTypes = {
-  offer: PropTypes.arrayOf(PropTypes.string).isRequired,
+  offer: PropTypes.arrayOf(PropTypes.string),
+  decorOffer: PropTypes.arrayOf(PropTypes.string),
+  decorLabelOf: PropTypes.func,
   current: PropTypes.string,
-  onSelect: PropTypes.func.isRequired,
+  decor: PropTypes.string,
+  onSelect: PropTypes.func,
+  onSelectDecor: PropTypes.func,
   onClose: PropTypes.func.isRequired,
 };
 

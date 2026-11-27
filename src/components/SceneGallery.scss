@@ -163,6 +163,29 @@
   padding: 4px 4px 24px;
 }
 
+.scene-sections {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 4px 24px;
+
+  section + section { margin-top: 24px; }
+
+  .scene-grid {
+    flex: none;
+    overflow: visible;
+    padding: 4px 0 0;
+  }
+}
+
+.scene-section-title {
+  margin: 0 0 10px;
+  color: $text-muted;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
 .scene-card {
   position: relative;
   display: block;

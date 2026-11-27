@@ -42,6 +42,42 @@
   z-index: 3;
 }
 
+// The scene stage inside the picture-in-picture window, sized like .app is in the main one
+.pip-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #000;
+}
+
+.pip-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: #000;
+  color: $text-muted;
+
+  p { margin: 0; }
+
+  button {
+    padding: 10px 20px;
+    background: $surface;
+    border: 1px solid $border-strong;
+    border-radius: 999px;
+    color: $text;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover { background: $surface-hover; }
+  }
+}
+
 // Darken the edges so controls stay readable over bright video
 .gradient-overlay {
   position: absolute;

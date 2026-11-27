@@ -20,14 +20,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "predeploy": "npm run build",
-    "deploy": "gh-pages -d build"
+    "deploy": "gh-pages -d build",
+    "republish": "./republish.sh"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
     "vite": "^6.0.0"
-  },
-  "allowScripts": {
-    "@parcel/watcher@2.5.1": true,
-    "esbuild@0.25.12": true
   }
 }

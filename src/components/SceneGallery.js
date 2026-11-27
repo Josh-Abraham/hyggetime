@@ -4,9 +4,10 @@ import { BASE_SOUND } from '../data/sounds';
 import { getSceneEffects } from '../effects/sceneEffects';
 import { effectPresets } from '../effects/presets';
 import { getThumbnailUrl } from '../utils/youtube';
+import WhatsNew from './WhatsNew';
 import './SceneGallery.scss';
 
-const MIXES_TAB = 'Mixes';
+export const MIXES_TAB = 'Mixes';
 
 const describeMix = (mix) => {
   const names = mix.sounds.filter((s) => s.sound !== BASE_SOUND).map((s) => s.sound);
@@ -30,8 +31,12 @@ const sceneKeywords = (name, groups) => {
 // on-screen keyboard doesn't cover the gallery as it opens
 const prefersKeyboard = () => window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
-const SceneGallery = ({ groups, urls, mixes, current, onSelect, onSelectMix, onDeleteMix, onClose }) => {
-  const [season, setSeason] = useState(MIXES_TAB);
+const SceneGallery = ({
+  groups, urls, mixes, current, tab, onTabChange, onSelect, onSelectMix, onDeleteMix, onClose,
+}) => {
+  const tabs = [MIXES_TAB, ...groups.map((g) => g.value)];
+  // The remembered tab can disappear when all of its scenes become unavailable
+  const season = tabs.includes(tab) ? tab : MIXES_TAB;
   const [query, setQuery] = useState('');
   const searchRef = useRef(null);
   const words = normalize(query).split(/\s+/).filter(Boolean);
@@ -63,10 +68,25 @@ const SceneGallery = ({ groups, urls, mixes, current, onSelect, onSelectMix, onD
   } : null;
 
   const group = groups.find((g) => g.value === season);
-  const tabs = [MIXES_TAB, ...groups.map((g) => g.value)];
 
   const shownMixes = results ? results.mixes : (season === MIXES_TAB ? mixes : []);
   const shownScenes = results ? results.scenes : (season === MIXES_TAB ? [] : group.children);
+
+  const sections = !searching && season !== MIXES_TAB ? group.sections : undefined;
+
+  const renderSceneCard = (name) => {
+    const thumbnail = getThumbnailUrl(urls[name]);
+    return (
+      <button
+        key={name}
+        className={`scene-card ${name === current ? 'selected' : ''}`}
+        onClick={() => onSelect(name)}
+      >
+        {thumbnail && <img src={thumbnail} alt="" loading="lazy" />}
+        <span className="scene-card-title">{name}</span>
+      </button>
+    );
+  };
 
   const onSearchKey = (e) => {
     if (e.key !== 'Enter' || !results) return;
@@ -74,9 +94,9 @@ const SceneGallery = ({ groups, urls, mixes, current, onSelect, onSelectMix, onD
     else if (results.scenes.length) onSelect(results.scenes[0]);
   };
 
-  const chooseTab = (tab) => {
+  const chooseTab = (next) => {
     setQuery('');
-    setSeason(tab);
+    onTabChange(next);
   };
 
   return (
@@ -89,16 +109,17 @@ const SceneGallery = ({ groups, urls, mixes, current, onSelect, onSelectMix, onD
         </div>
         <button className="scene-close" onClick={onClose} aria-label="Close">×</button>
       </div>
+      <WhatsNew />
 
       <div className="scene-toolbar">
         <div className="scene-tabs">
-          {tabs.map((tab) => (
+          {tabs.map((name) => (
             <button
-              key={tab}
-              className={`scene-tab ${!searching && tab === season ? 'active' : ''}`}
-              onClick={() => chooseTab(tab)}
+              key={name}
+              className={`scene-tab ${!searching && name === season ? 'active' : ''}`}
+              onClick={() => chooseTab(name)}
             >
-              {tab}
+              {name}
             </button>
           ))}
         </div>
@@ -132,44 +153,43 @@ const SceneGallery = ({ groups, urls, mixes, current, onSelect, onSelectMix, onD
         <p className="mixes-note">Save your own with the bookmark button. Saved mixes stay in this browser only.</p>
       )}
 
-      <div className="scene-grid">
-        {shownMixes.map((mix) => {
-          const thumbnail = getThumbnailUrl(mix.url);
-          return (
-            <div key={mix.id} className="scene-card mix-card">
-              <button className="mix-select" onClick={() => onSelectMix(mix)}>
-                {thumbnail && <img src={thumbnail} alt="" loading="lazy" />}
-                <span className="scene-card-title">
-                  {mix.name}
-                  <small>{describeMix(mix)}</small>
-                </span>
-              </button>
-              {!mix.starter && (
-                <button
-                  className="mix-delete"
-                  onClick={() => onDeleteMix(mix.id)}
-                  aria-label={`Delete ${mix.name}`}
-                >
-                  ×
+      {sections ? (
+        <div className="scene-sections">
+          {sections.map((section) => (
+            <section key={section.title}>
+              <h3 className="scene-section-title">{section.title}</h3>
+              <div className="scene-grid">{section.children.map(renderSceneCard)}</div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="scene-grid">
+          {shownMixes.map((mix) => {
+            const thumbnail = getThumbnailUrl(mix.url);
+            return (
+              <div key={mix.id} className="scene-card mix-card">
+                <button className="mix-select" onClick={() => onSelectMix(mix)}>
+                  {thumbnail && <img src={thumbnail} alt="" loading="lazy" />}
+                  <span className="scene-card-title">
+                    {mix.name}
+                    <small>{describeMix(mix)}</small>
+                  </span>
                 </button>
-              )}
-            </div>
-          );
-        })}
-        {shownScenes.map((name) => {
-          const thumbnail = getThumbnailUrl(urls[name]);
-          return (
-            <button
-              key={name}
-              className={`scene-card ${name === current ? 'selected' : ''}`}
-              onClick={() => onSelect(name)}
-            >
-              {thumbnail && <img src={thumbnail} alt="" loading="lazy" />}
-              <span className="scene-card-title">{name}</span>
-            </button>
-          );
-        })}
-      </div>
+                {!mix.starter && (
+                  <button
+                    className="mix-delete"
+                    onClick={() => onDeleteMix(mix.id)}
+                    aria-label={`Delete ${mix.name}`}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          {shownScenes.map(renderSceneCard)}
+        </div>
+      )}
     </div>
   );
 };
@@ -178,6 +198,10 @@ SceneGallery.propTypes = {
   groups: PropTypes.arrayOf(PropTypes.shape({
     value: PropTypes.string.isRequired,
     children: PropTypes.arrayOf(PropTypes.string).isRequired,
+    sections: PropTypes.arrayOf(PropTypes.shape({
+      title: PropTypes.string.isRequired,
+      children: PropTypes.arrayOf(PropTypes.string).isRequired,
+    })),
   })).isRequired,
   urls: PropTypes.object.isRequired,
   mixes: PropTypes.arrayOf(PropTypes.shape({
@@ -189,6 +213,8 @@ SceneGallery.propTypes = {
     sounds: PropTypes.array.isRequired,
   })).isRequired,
   current: PropTypes.string,
+  tab: PropTypes.string.isRequired,
+  onTabChange: PropTypes.func.isRequired,
   onSelect: PropTypes.func.isRequired,
   onSelectMix: PropTypes.func.isRequired,
   onDeleteMix: PropTypes.func.isRequired,

@@ -8,17 +8,17 @@ const cropFor = (viewportHeight) => Math.min(140, Math.max(72, viewportHeight * 
 // 0-1 coordinates of the video frame, so every layer maps through this rect.
 //   frame:   the whole video frame (may extend past the container when the screen is very wide)
 //   visible: the part of the frame that is on screen
-export default function useVideoRect(containerRef, aspect = 16 / 9) {
+export default function useVideoRect(element, aspect = 16 / 9) {
   const [rect, setRect] = useState(null);
 
   useLayoutEffect(() => {
-    const element = containerRef.current;
     if (!element) return undefined;
+    const view = element.ownerDocument.defaultView;
 
     const update = () => {
       const width = element.clientWidth;
       const height = element.clientHeight;
-      const playerHeight = height + 2 * cropFor(window.innerHeight);
+      const playerHeight = height + 2 * cropFor(view.innerHeight);
       const frameWidth = Math.min(width, playerHeight * aspect);
       const frameHeight = frameWidth / aspect;
       const frame = {
@@ -37,14 +37,14 @@ export default function useVideoRect(containerRef, aspect = 16 / 9) {
     };
 
     update();
-    const observer = new ResizeObserver(update);
+    const observer = new view.ResizeObserver(update);
     observer.observe(element);
-    window.addEventListener('resize', update);
+    view.addEventListener('resize', update);
     return () => {
       observer.disconnect();
-      window.removeEventListener('resize', update);
+      view.removeEventListener('resize', update);
     };
-  }, [containerRef, aspect]);
+  }, [element, aspect]);
 
   return rect;
 }
